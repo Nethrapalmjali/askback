@@ -7,6 +7,8 @@ config key, an endpoint or a report field, and when it does the entry says so.
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-26
+
 ### Breaking
 
 - **A command-line usage error exits 3, where it exited 2.** An unknown flag, a value an option refuses
@@ -15,7 +17,11 @@ config key, an endpoint or a report field, and when it does the entry says so.
   `--help` and `--version` still exit 0. `tools/probe_agent.py`, a separate script, is unchanged.
 - **A YAML or JSON suite with a syntax error exits 3, where it exited 1** (#32). It ended in a traceback; it now
   prints an `error:` line naming the file and the position. `load_cases` raises `DatasetError` for it, where the
-  parser's own exception came through.
+  parser's own exception came through. Thanks @Nethrapalmjali.
+- **`--workers` below 1 exits 3** (#33). `--workers 0` ran with the configured number and `--workers -3` ran
+  with 1, without saying so. Both are now refused before any case runs. Thanks @gravion-ux.
+- **An unknown `--format` exits 3 before any case runs** (#31). `askback eval --format jsno` ran the cases,
+  wrote no report and, when the gates passed, exited 0. Thanks @gravion-ux.
 
 ### Fixed
 
@@ -23,7 +29,12 @@ config key, an endpoint or a report field, and when it does the entry says so.
   adapter that set `ChatResponse.status` to `None` or an int made the runner raise `AttributeError`.
   `None` now becomes UNKNOWN, not reported, since nothing was sent. Any other value (an int) counts
   as sent and unmapped, as an unmapped string does. Either way a case that expects a status ends in
-  error, not a pass (#19).
+  error, not a pass (#19). Thanks @pkray2012 (#23).
+- **`askback generate` drafts a fact case for an amount written with a currency word** (#38, fixes #20):
+  "14 euros", "14 dollars" or "14 pounds", plural only. It needed a currency symbol before. Thanks
+  @vivekaashyap.
+- **When the adapter-agreement test finds a disagreement, it prints each adapter's checks by turn** (#22).
+  A change to the test suite, not to the package. Thanks @zakehowell.
 
 ## [0.14.0] - 2026-12-23
 
