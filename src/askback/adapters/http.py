@@ -575,9 +575,16 @@ class HTTPAdapter(AdapterLifecycle):
 
         A slow agent was reached, and "unreachable" reads as the agent being down (F61). So the
         word is kept for a connection that was refused or failed. A connection that was not made
-        in time is one of those, so it carries both.
+        in time is one of those, so it carries both. A connection lost after it was made was
+        reached too, so it says what happened instead: reset while reading, or a reply that
+        broke the protocol. The cause is still not named - the type stays `AgentCallError`
+        (see `_undelivered_type`), so the hint stays the generic one.
         """
         if not isinstance(exc, httpx.TimeoutException):
+            if isinstance(exc, httpx.ReadError):
+                return "the connection was reset"
+            if isinstance(exc, httpx.RemoteProtocolError):
+                return "the reply broke the protocol"
             return "unreachable"
         # httpx applies the limit to each wait (connect, each read), so the elapsed time can be
         # well past it: both are stated.
