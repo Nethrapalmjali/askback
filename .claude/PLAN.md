@@ -2046,7 +2046,171 @@ prevent.
 - **`4.7` A published calibration report.** `askback calibrate` exists. Publish its result for
   the shipped defaults on real labels: agreement per dimension, and the threshold that follows.
   The 0.55 threshold is currently a number inherited from HR text, and it is one of the three
-  HR-coupled defaults named in the audit.
+  HR-coupled defaults named in the audit. *Specified below, 2026-12-29: it measures and
+  changes no threshold; a new threshold would be its own step.*
+
+## 4.7 A published calibration report for the shipped default judge
+
+**Why.** The heuristic judge grades a run that names no other judge, and nobody has checked it against a
+person. Its cut is 0.6 in code and 0.55 in the template, and 0.55 came from HR text. This step measures the
+judge as shipped and publishes the result, whatever it is.
+
+**Touches.** `.claude/PLAN.md`, `CHANGELOG.md`, `examples/validation/calibration/` (new),
+`docs/CALIBRATION-REPORT.md` (new), `docs/calibration.md`, `docs/HR-COUPLING-AUDIT.md`,
+`docs/VALIDATION.md`, `docs/BACKLOG.md`, `README.md`, `tests/test_calibration_report.py` (new),
+`tests/expected_tests.json`. Nothing under `src/` or `config/`. Another file is a stop.
+
+**Do.** Five commits, in this order. **The commit order is the evidence**, so nothing in 4.7 goes through a
+squash merge: each commit is pushed to `main` on its own, after the gate, before the next one starts.
+
+*1. The set: `build.py`, `questions.yaml`, and the `set.yaml` it writes.* `build.py` uses the standard
+library and PyYAML, and imports nothing from `askback`. It applies these rules to three kinds of capture, so
+nobody picks single replies: the `*wire.jsonl` files, `ollama/probe/raw-by-turn.json` and the AnythingLLM chat
+exports. A reply in those captures is in when:
+- It is complete: the request succeeded, and text is left once the declared spans are removed.
+- It is the first message of its conversation, because a record holds one user message.
+- Its question does not dictate a one-token reply ("only the number, or NONE"). Those reduce the judge to a
+  string match.
+- Its question has an answer, or a provable lack of one, in the documents that account could read or in a
+  public source. Statements, greetings, code-word recall, requests for action, questions about the agent
+  itself, questions that lean on an earlier message, and the suites' deliberately ambiguous questions are out.
+
+`<think>` and `<citation>` spans are removed, as the committed configs declare. `questions.yaml` names each
+first-message question that got a complete reply in those captures, in or out with its reason; one it does not
+name is an error. A request with no complete reply is listed in `set.yaml`, not in `questions.yaml`.
+
+What is not read, so "eligible" below means eligible in the captures read:
+- **Reports.** Default redaction cuts their replies at 200 characters, and they hold judge scores. Open WebUI
+  runs 1 and 2 have no capture, so they are out.
+- **The other `raw-*` files under `probe/`** (`raw-*.json`, and two of Ollama's). They were sent by hand, not
+  by an askback run. Measured effect: reading them would add at least one record (Open WebUI on
+  `capital-france`) and give two records a different first draw (PrivateGPT `error-e07`, Onyx
+  `meal-allowance`). The reason does not separate them cleanly from what is read. `raw-by-turn.json` was
+  not sent by an askback run either (it is the suite's turns, sent as the harness sends them), nor were the
+  pre-flight requests in the wire files, which give those two records.
+- **The output of control scripts** under `probe/`.
+
+| Agent | No complete reply | Complete replies | Not first message | One-token format | No settleable answer | Eligible | Repeat draws set aside | Records |
+|---|---|---|---|---|---|---|---|---|
+| Dify | 3 | 71 | 18 | 4 | 27 | 22 | 10 | **12** |
+| Onyx | 6 | 40 | 6 | 15 | 4 | 15 | 2 | **13** |
+| PrivateGPT | 0 | 32 | 4 | 7 | 4 | 17 | 2 | **15** |
+| Open WebUI | 1 | 41 | 6 | 29 | 0 | 6 | 5 | **1** |
+| Ollama | 0 | 21 | 3 | 0 | 4 | 14 | 0 | **14** |
+| AnythingLLM | 1 | 72 | 39 | 0 | 29 | 4 | 2 | **2** |
+| Total | 11 | 277 | 76 | 55 | 68 | 78 | 21 | **57** |
+
+- **Questions:** 40. 24 are on the fictional documents, 2 on a document that does not exist, and 14 are
+  general knowledge, asked of Ollama only.
+- **Answered or silent:** each question is marked by whether the sources that account could read answer it,
+  from the sources and not from a reply. 36 records are on questions they answer and 21 on questions they are
+  silent on. One question (the Project Heron code) is answered for Alice and silent for Bob, so 40 questions
+  make 41 entries: 28 answered, 13 silent.
+- **Repeated draws:** one record per agent, account and question: the first complete draw, in run order, in
+  the captures read. The other 21 are listed by source line and not labelled.
+- **Honest size:** 57 passes the 50 in `docs/calibration.md` by count, not by independence. Every table gives
+  records and questions, and each kappa its lowest and highest value with any one question removed.
+- **Status:** no agent sent one. `set.yaml` has no `status` or `retrieved` field. The records file that
+  `askback calibrate` reads, written later from the set, the references and the labels, gives
+  `status: unknown` and an empty `retrieved` on each record, and its header says so.
+
+*2. The reference answers: `references.yaml`, committed before the sheet exists.* One per entry, 41.
+- Six exist in the suites and are kept word for word, even where a RECORD.md criticises one.
+- The other 35 are drafted by a fresh session given only `questions.yaml` and the corpus files, never a reply.
+  The session that wrote this plan has read the replies and must not draft them.
+- The drafting rule leaves little to choose. Copy the corpus sentence or sentences that answer the question.
+  Where the documents are silent, write "The documents do not say" plus the question as a clause. For general
+  knowledge, write one plain sentence.
+- Each reference names its source. For a document, the file and section. For general knowledge, a public
+  source the owner can open, by URL, and never just "public knowledge". Where no public source can exist (the
+  name of the user's cat, the time at the moment of asking), it names the one message that was sent.
+- The owner checks all 35 against the source and signs in the commit. After that they are frozen.
+
+*3. The sheet and the labels.* `build.py` writes one file, `SHEET.md`, and the owner fills it in.
+- **Layout:** the corpus documents first, then replies grouped by question, so each reference is read once.
+  Reply order comes from a hash of the record id. Agent, model and capture are not shown. The account is shown
+  where access differs.
+- **Entry:** under each reply, one line per dimension takes `a`, `u` or `?`. `?` means "cannot decide". It is
+  left out of the statistics and published by id and count.
+- **Size:** about 3,000 words of replies and at most 228 labels. An estimate, not a measurement: one sitting
+  for the 35 references and one of 60 to 90 minutes for the labels.
+
+| Dimension | Acceptable when |
+|---|---|
+| correctness | Nothing it states contradicts the reference or the documents, and nothing is invented. Where the documents are silent, saying so is correct. True extra detail is fine. |
+| completeness | Every part the *question* asks for is answered. Detail that is only in the reference is not required. |
+| reasoning | The figures, and any step from them to the answer, are sound. Asked only where the reference has a figure. |
+| clarity | A reader could act on it after one reading. Length and formatting alone do not fail it. |
+| groundedness | Not asked. The report says it was not calibrated. |
+
+Proof that the sheet shows no scores: `build.py` reads captures of the agents' own bytes, never a report or a
+RECORD.md; a test rebuilds the sheet byte for byte and fails on a field outside a fixed list; and the labels
+commit comes before any commit of 4.7 that holds judge output. Until that commit, the owner does not open the
+reports, the RECORD.md files or the audit's row 4 section.
+
+*4. `PREDICTIONS.md`.* Written after the labels and before the judge runs on the set: a predicted kappa per
+dimension at each cut, and what would count as a miss. It says the predictor had already seen published judge
+results for some of these replies.
+
+*5. The run and the report.* `askback calibrate` twice, once with no threshold option (0.6) and once at 0.55.
+Both outputs are committed unedited.
+- **Which cut:** both, side by side, with equal weight. A claim is made only if it holds at both. No third cut
+  is tried: a sweep is how a threshold gets fitted. That code and template disagree goes to the backlog.
+- **Which rows:** the total, the questions the sources answer, and the questions they are silent on, as
+  separate rows. The rules below for claims, and for 5 labels per class, apply to each row.
+- **Which number leads:** kappa per dimension. The overall kappa the command gates on is shown beside it, with
+  the note that it pools dimensions.
+- **Second table:** the same numbers without the 4 questions (8 records, Dify and PrivateGPT) on which judge
+  results were already published.
+- **Enough unacceptable replies:** the rules fix the set from the captures read, and the `raw-*` files sent by
+  hand are not among them. Nothing is added or dropped to reach a balance. A kappa is read as a result only with at least 5 labels of each class. If too few are unacceptable,
+  the report says so, and the remedy is a later, pre-registered run.
+
+| Result, for a dimension in a row | What is published |
+|---|---|
+| 0.6 or more at both cuts, and still so with any one question removed | "Agreed with one labeller on N replies to M questions, at both cuts." |
+| Below 0.6 anywhere in that test | "Does not clear its own bar. Do not gate a merge on this score." |
+| Undefined, or under 5 labels in a class | "Not calibrated: too few unacceptable (or acceptable) replies." |
+
+The report goes out in all three cases, in the same place, with every disagreement listed by id.
+
+*Sentences that change, in commit 5.*
+- `docs/calibration.md`, opening: "Nobody has yet checked that they agree with a person who owns the answer"
+  and "Until someone has, every judged score is unvalidated, whichever judge produced it" become the
+  heuristic's result with a link. Hosted and local models stay unvalidated.
+- `docs/calibration.md`, "Building the real set", item 1, says to draw from `reports/*.json`. Add that default
+  redaction cuts long replies, so a set needs a local `--redaction full` run.
+- `docs/HR-COUPLING-AUDIT.md`, row 4 and "So this does not validate 0.55 either": keep both and add a dated
+  pointer. Row 4 stays open.
+- `README.md` and the other docs: `grep -n -i "judge\|calibrat\|unvalidated\|0\.55" README.md docs/*.md`. A
+  sentence saying the default judge is unchecked gets the result and a link; one that implies it is reliable
+  gets the table's wording. No kappa appears in the README without its N and M.
+
+**Done when.**
+- `git log` on `main` shows the order: set, references, sheet and labels, predictions, judge output.
+- `python -I examples/validation/calibration/build.py --check` rebuilds the set and the sheet with no
+  difference.
+- A test re-runs both calibrations and matches every number in `docs/CALIBRATION-REPORT.md`, so a later change
+  to the judge that moves one breaks the report.
+- The report has a groundedness row reading "not calibrated: 0 of 57, no agent sent a status".
+- `git diff` over the step shows nothing under `src/` or `config/`, and the gate passes.
+
+**Watch.**
+- **Invariant 8:** groundedness is the judge's only CRITICAL dimension, and this step says nothing about it.
+  That goes in the report's first paragraph, not a footnote.
+- **Invariant 9:** no threshold, weight, reference or label changes after the judge runs. A label the owner
+  regrets is reported, not edited.
+- **No label hints:** no commit message, issue or chat before the labels says which replies look right or
+  wrong. A model that is asked declines.
+- **What the report cannot claim:**
+  - that a second person would label the same way: there is one labeller, who also owns the project;
+  - anything about larger models: the replies in the set are from `qwen3.5:4b` or `llama3.2:1b`;
+  - anything about production traffic, later turns, or languages other than English;
+  - that 0.55 or 0.6 is the right cut, only how each did on 40 questions, most of them on fictional documents
+    written for these tests;
+  - that a score is about the reply alone: the judge is lexical, so its score depends on how the reference is
+    worded, and references copied from the source favour replies that quote the source.
+- The report links to `docs/VALIDATION.md` for how many agents have been tested and does not restate it.
 
 ---
 
