@@ -89,7 +89,7 @@ jobs:
 ```
 
 The Action installs askback itself, so there is no `pip install` step; `@v5` runs askback 0.14.0,
-while the current release is 0.15.0. `@v4` stays on askback 0.11.0, `@v3` on 0.9.0, and `@v2` on 0.8.1.
+while the current release is 0.16.0. `@v4` stays on askback 0.11.0, `@v3` on 0.9.0, and `@v2` on 0.8.1.
 A failed gate fails the step. Take `pull-requests: write` out of `permissions` if you leave
 `pr-comment` off. [The Action's README](https://github.com/Raj-Purohith-Arjun/askback-action#readme)
 has the rest.

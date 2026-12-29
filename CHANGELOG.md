@@ -7,61 +7,70 @@ config key, an endpoint or a report field, and when it does the entry says so.
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-29
+
 ### Breaking
 
-- **An interrupted `askback eval` exits 3, where it exited 0.** Ctrl+C wrote no report and told CI the run had
+A run that could not be fully judged now exits 3 instead of 0 in the cases listed below.
+
+- **An interrupted command: exit 0 to 3.** Ctrl+C during `askback eval` wrote no report and told CI the run had
   passed. It now prints `error: interrupted`. The same holds for the other commands, except `chat` and `serve`,
   which still exit 0.
-- **A command ended by a `sys.exit` call in other code exits 3, whatever code that call gave.** `sys.exit(0)` in an
-  evaluator's `provenance()` or in a Socket.IO `agent.auth` hook ended `askback eval` with exit 0 and no report. It
-  now prints an `error:` line. `--help` and `--version` still exit 0.
-- **An empty `--format` exits 3 before any case runs** (#48, fixes #43). `askback eval --format ""`, or `--format ,`,
-  ran the cases, wrote no report and, when the gates passed, exited 0. Thanks @gravion-ux.
-- **A suite file that is not valid UTF-8, or a YAML suite with an impossible date, exits 3, where it exited 1** (#46,
-  fixes #44). It ended in a traceback; it now prints an `error:` line naming the file. `load_cases` raises
-  `DatasetError` for it, where a `UnicodeDecodeError` or a `ValueError` came through. Thanks @AyushPaul26.
-- **A case does not pass when one of its evaluators crashed.** An evaluator that raised, or called `sys.exit`, on
-  a graded reply added a warning and a score of 0, which the other evaluators could outvote: the built-in demo
-  passed 8 of 8 with one that crashed on each reply. The turn is now an error naming the evaluator and the
-  exception type, unless a check that ran failed it: then it stays failed. The case reads fail if a check that ran
-  failed any of its turns or samples, and is otherwise an error. That error names the evaluator too, unless a
-  later turn ended in an error of its own, such as a timeout, which the case then shows. The crash no longer adds
-  a 0 to the mean, so the score of a case that failed beside one can rise. The `<name>_error` check stays in the
-  report. What moves, for a case with a crashed evaluator:
+- **A `sys.exit` call in other code: that call's own code, 0 included, to 3.** A `sys.exit(0)` in an evaluator's
+  constructor or `provenance()`, or in a Socket.IO `agent.auth` hook, ended `askback eval` with exit 0 and no report.
+  It now prints an `error:` line, which names the evaluator when the call was in a constructor. `--help` and
+  `--version` still exit 0. A call while grading a reply is a crash: see the next entry.
+- **A run in which an evaluator crashed: exit 0, 1 or 2 to 3, whatever the pass rate.** A crash is an exception, or a
+  `sys.exit` call, while grading. A `sys.exit` call there used to end the run with that call's code and no report; the
+  report is now written. A new gate, `evaluator_crashed`, names each case and evaluator. It counts a crash in any
+  sample, on a graded reply or not, and in the samples `all_samples` sends after the pass rule has decided a case. No
+  setting allows some. After an exception, the old code was:
+  - 0 when the gates passed, as with 1 crash in 10 cases at the default 80%, or with `suite_pass_rate: 0`;
+  - 1 when a pass rate, a critical check, a suite floor or `--fail-on-unmeasured` failed. Those gates are still listed;
+  - 2 when `--compare-baseline` found a regression, which is still listed.
+
+  Under pytest, the file's `askback gates` test is an error, and the session fails when that test was deselected. In
+  the JSON report, the result of a crashed evaluator has a new `crashed` key, the exception's type (`[withheld]` in
+  `metrics_only`). The gate reads that key and not the check's name. A run with no crash has no such gate and no such
+  key. A run stopped by the judge budget exits 3 as before, with that as its one gate. Known limit: `askback.gate`
+  cannot tell whether an evaluator crashed in a report saved before this release, and can return exit 0 for it. Run
+  the evaluation again instead.
+- **A case does not pass when one of its evaluators crashed.** The crash added a warning and a score of 0, which the
+  other evaluators could outvote: the built-in demo passed 8 of 8 with one that crashed on each reply. The turn is now
+  an error naming the evaluator and the exception type, unless a check that ran failed it: then it stays failed. The
+  case reads fail if a check that ran failed any of its turns or samples, and is otherwise an error. That error names
+  the evaluator too, unless a later turn ended in an error of its own, such as a timeout, which the case then shows.
+  The crash no longer adds a 0 to the mean, so the score of a case that failed beside one can rise. The `<name>_error`
+  check stays in the report. The run's exit code is in the entry above. What moves, for a case with a crashed
+  evaluator:
   - pass to error. One crashed sample is enough, even when enough other samples passed;
   - pass to fail, when the pass rule had tolerated a failed sample;
   - fail to error, when only the crash's 0 had failed it;
   - unmeasured to error, when a check the case declared reached no verdict, when a question in another turn went
     unanswered, or when nothing else on the crashed turn scored. The list may not be complete: the rule is that a
     crash holds the case, and fail outranks error, which outranks unmeasured.
-  A case with no crash of its own can move too: if the `control` it names crashed, it goes from pass to
-  unmeasured.
-  The exit code of such a run is in the next entry.
-- **A run in which an evaluator crashed exits 3, whatever the pass rate.** A new gate, `evaluator_crashed`, names each
-  case and evaluator. It counts a crash in any sample, on a graded reply or not, and in the samples `all_samples` sends
-  after the pass rule has decided a case. No setting allows some. Such a run could exit 0, 1 or 2:
-  - 0: the pass rate and the other gates passed, as with 1 crash in 10 cases at the default 80%, or with
-    `suite_pass_rate: 0`;
-  - 1: a pass rate, a critical check, a suite floor or `--fail-on-unmeasured` failed. The highest exit code wins, and
-    those gates are still listed;
-  - 2: `--compare-baseline` found a regression, which is still listed.
-  Under pytest, the file's `askback gates` test is an error, and the session fails when that test was deselected. In the
-  JSON report, the result of a crashed evaluator has a new `crashed` key, the exception's type (`[withheld]` in
-  `metrics_only`). The gate reads that key and not the check's name. Known limit: `askback.gate` cannot tell whether an
-  evaluator crashed in a report saved before this release, and can return exit 0 for it. Run the evaluation again
-  instead. A run with no crash has no such gate and no such key. A run stopped by the judge budget exits 3 as before, with that as its one gate.
+
+  A case with no crash of its own can move too: if the `control` it names crashed, it goes from pass to unmeasured.
+- **An empty `--format`: exit 0 to 3, before any case runs** (#48, fixes #43). `askback eval --format ""`, or
+  `--format ,`, ran the cases and wrote no report. It exited 0 when the gates passed, and with the failed gate's code
+  when one did not. Thanks @gravion-ux.
+- **A suite file that is not valid UTF-8, or a YAML suite with an impossible date: exit 1 to 3** (#46, fixes #44). It
+  ended in a traceback; it now prints an `error:` line naming the file. `load_cases` raises `DatasetError` for it,
+  where a `UnicodeDecodeError` or a `ValueError` came through. Thanks @AyushPaul26.
 - **A failed clarification policy now outranks a timeout, missing input or an unmeasured part elsewhere in the
-  case.** When the reply was a question that `forbid` or `require` settled with no answer sent, a failed policy,
-  or a critical check that failed on that question, did not count as a measured failure. A timeout, or a declared
-  input that was never sent, in another turn or sample could make the case an error, and an unmeasured turn or
-  sample could make it unmeasured. Such a case now reads fail and has a score, and a run can exit 1 where it
-  exited 3.
-- **Some runs with no crash that exited 2 or 1 can now exit 0.** This follows from the entry above on a failed
-  clarification policy, when the pass rate and the other gates pass.
-  - `--compare-baseline`, exit 2 to 0: a case that failed in the baseline has a failed policy beside a timeout,
-    missing input or an unmeasured part. It now reads fail again, where it had moved to error or unmeasured;
-  - `--fail-on-unmeasured`, exit 1 to 0: a case with a failed policy and an unanswered question in another turn now
-    reads fail, not unmeasured, and nothing else in the run is unmeasured.
+  case.** When the reply was a question that `forbid` or `require` settled with no answer sent, a failed policy, or a
+  critical check that failed on that question, did not count as a measured failure. A timeout, or a declared input that
+  was never sent, in another turn or sample could make the case an error, and an unmeasured turn or sample could make it
+  unmeasured. Such a case now reads fail and has a score. No evaluator has to crash for this, and the exit code can
+  move:
+  - 3 to 1, when the pass rate or a suite floor was missed and no other case had failed. With `--compare-baseline`, 3
+    to 2 when the comparison also finds a regression;
+  - 2 to 0, with `--compare-baseline`, when the case failed in the baseline: it had moved to error or unmeasured, and
+    now fails again. It is 2 to 1 when another gate exits 1;
+  - 0 to 2, or 1 to 2, with `--compare-baseline`, when the baseline holds the case as an error or unmeasured, as one
+    saved with 0.15.0 can. Check the case, then save the baseline again;
+  - 1 to 0, with `--fail-on-unmeasured`, when the case had an unanswered question in another turn, nothing else in the
+    run is unmeasured, and the other gates pass.
 
 ### Added
 
@@ -72,9 +81,6 @@ config key, an endpoint or a report field, and when it does the entry says so.
 
 ### Fixed
 
-- **An evaluator that calls `sys.exit(0)` no longer ends `askback eval` with exit 0 and no report.** In its
-  constructor it is a `ConfigError` naming the evaluator, exit 3. While grading it is a failing `<name>_error`
-  check, as for an exception, the report is written, and the run exits 3.
 - **The `http` adapter no longer calls an agent "unreachable" when the connection was lost after it was made** (#39,
   fixes #15). The error says `the connection was reset`, or `the reply broke the protocol`. Thanks @vivekaashyap.
 - **`askback scan` says a URL has no host** (#47, fixes #45). For `http://` it said the URL must start with `http://`
