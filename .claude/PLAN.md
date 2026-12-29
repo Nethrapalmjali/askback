@@ -113,7 +113,7 @@ Phase 3 — where the users already are
 - [x] `3.7` Evaluator plugin discovery (entry points) — `5d0342f`, `9fd9938`. Done-when observed 2026-12-28 on the first of these: a package built outside the repository (`askback-brief 0.4.2`), installed with askback into a new virtualenv, ran under `askback eval`, and the JSON report's context named it with its version. Not released
 - [x] `3.7b` `askback eval` never exits 0 without a verdict — `0df6529`. Not released
 - [x] `3.7c` A case never passes when one of its evaluators crashed — `eea6686`. Not released
-- [ ] `3.7d` A run in which an evaluator crashed exits 3, whatever the pass rate
+- [x] `3.7d` A run in which an evaluator crashed exits 3, whatever the pass rate — `9511dc3`
 
 Phase 4 — depth (needs Phase 1 first; see `docs/BACKLOG.md`)
 - [ ] `4.1` Citation support, not just existence
