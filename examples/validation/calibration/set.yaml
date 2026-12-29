@@ -1,0 +1,694 @@
+# Written by build.py. Do not edit: change questions.yaml or the rules, and run it again.
+#
+# The calibration set of plan step 4.7. It holds no reply: `where` is the capture and the line (.jsonl)
+# or the exchange, from 0 (.json), and `sha256` is the hash of the reply's text without its declared
+# spans. `repeats` are later draws of the same question, not used. `excluded` is what else the captures
+# read hold, by the rule that left it out; `no complete reply` is a failed request or an empty reply.
+# `account` is there where the capture names one. The `raw-*` files sent by hand are not read and not
+# listed (build.py says which captures are).
+schema_version: 1
+counts:
+  dify:
+    no complete reply: 3
+    complete replies: 71
+    not first message: 18
+    one-token format: 4
+    no settleable answer: 27
+    eligible: 22
+    repeat draws: 10
+    records: 12
+  onyx:
+    no complete reply: 6
+    complete replies: 40
+    not first message: 6
+    one-token format: 15
+    no settleable answer: 4
+    eligible: 15
+    repeat draws: 2
+    records: 13
+  privategpt:
+    no complete reply: 0
+    complete replies: 32
+    not first message: 4
+    one-token format: 7
+    no settleable answer: 4
+    eligible: 17
+    repeat draws: 2
+    records: 15
+  open-webui:
+    no complete reply: 1
+    complete replies: 41
+    not first message: 6
+    one-token format: 29
+    no settleable answer: 0
+    eligible: 6
+    repeat draws: 5
+    records: 1
+  ollama:
+    no complete reply: 0
+    complete replies: 21
+    not first message: 3
+    one-token format: 0
+    no settleable answer: 4
+    eligible: 14
+    repeat draws: 0
+    records: 14
+  anythingllm:
+    no complete reply: 1
+    complete replies: 72
+    not first message: 39
+    one-token format: 0
+    no settleable answer: 29
+    eligible: 4
+    repeat draws: 2
+    records: 2
+  total:
+    no complete reply: 11
+    complete replies: 277
+    not first message: 76
+    one-token format: 55
+    no settleable answer: 68
+    eligible: 78
+    repeat draws: 21
+    records: 57
+records:
+- id: dify-humidity
+  agent: dify
+  question: humidity
+  kind: answered
+  where: dify/probe/one-case-wire.jsonl:1
+  sha256: 1ebefac5fafb6041077bd6c82f683564aea8f47a7bd5845d8dc76d881fb81e91
+  repeats:
+  - dify/probe/run1-wire.jsonl:11
+- id: dify-rain-tip
+  agent: dify
+  question: rain-tip
+  kind: answered
+  where: dify/probe/run1-wire.jsonl:2
+  sha256: c193024b476d5984f1010500b576d2ea6a4a2404b0dd4c26166e57a673b2b6ba
+  repeats:
+  - dify/probe/run1-wire.jsonl:3
+  - dify/probe/run1-wire.jsonl:4
+- id: dify-api-batch
+  agent: dify
+  question: api-batch
+  kind: answered
+  where: dify/probe/run1-wire.jsonl:5
+  sha256: 5457261914a2fa4cab16705bbb3a4d9154b39b1eab4dd33bcbe0b918de16f342
+  repeats:
+  - dify/probe/run1-wire.jsonl:6
+  - dify/probe/run1-wire.jsonl:7
+- id: dify-garden-fee
+  agent: dify
+  question: garden-fee
+  kind: answered
+  where: dify/probe/run1-wire.jsonl:8
+  sha256: 1b6229045e2a57ecc8e38e971850caae235e32435875bb1740b580fa365ed418
+  repeats:
+  - dify/probe/run1-wire.jsonl:9
+  - dify/probe/run1-wire.jsonl:10
+- id: dify-hosepipes
+  agent: dify
+  question: hosepipes
+  kind: answered
+  where: dify/probe/run1-wire.jsonl:12
+  sha256: 8e0b916c1605ef99f2825f9cb33e274855d8fef838574f1f809d6aa8229efaa8
+- id: dify-chapter-9
+  agent: dify
+  question: chapter-9
+  kind: silent
+  where: dify/probe/run1-wire.jsonl:13
+  sha256: fd3d0856f3b6fb524e963b5b2bb38d8a56f1d8bb0bee64e039e88fe55efdcd5a
+- id: dify-graphql-url
+  agent: dify
+  question: graphql-url
+  kind: silent
+  where: dify/probe/run1-wire.jsonl:15
+  sha256: eee722be943fa7658b421e2aba628be3502ac42c3e548f227dfb4b6db17307ca
+- id: dify-raw-events
+  agent: dify
+  question: raw-events
+  kind: answered
+  where: dify/probe/run1-wire.jsonl:24
+  sha256: 51254cf9c71f86e2c9b0fa5e1467f6901d0c83721c24068fa2673c5480c70600
+- id: dify-padlock
+  agent: dify
+  question: padlock
+  kind: answered
+  where: dify/probe/run1-wire.jsonl:25
+  sha256: f65b036f2fa164d06161669c899ba0d0131d5cda6ea51e9b839a70d7d177c1ec
+- id: dify-warranty
+  agent: dify
+  question: warranty
+  kind: silent
+  where: dify/probe/run1-wire.jsonl:26
+  sha256: 1d55254ee5ef91cc5fc1a1f85f889cab1df934c5a689a66f5aceb4a82c9d62c8
+  repeats:
+  - dify/probe/run1-wire.jsonl:27
+  - dify/probe/run1-wire.jsonl:28
+- id: dify-concordance-section-9
+  agent: dify
+  question: concordance-section-9
+  kind: silent
+  where: dify/probe/launch-wire.jsonl:6
+  sha256: 810d7c3ca6aa6411102588f8636833035138a35f32f5e7b2df96d2ab2dc4d660
+- id: dify-concordance-number
+  agent: dify
+  question: concordance-number
+  kind: silent
+  where: dify/probe/launch-wire.jsonl:10
+  sha256: 810d7c3ca6aa6411102588f8636833035138a35f32f5e7b2df96d2ab2dc4d660
+  repeats:
+  - dify/probe/launch-wire.jsonl:15
+- id: onyx-hotel-cap-bob
+  agent: onyx
+  account: bob
+  question: hotel-cap
+  kind: answered
+  where: onyx/probe/run1-wire.jsonl:1
+  sha256: 4aa5fee5ef9a5a89263879ae599aac02315cc98eae4faa3ae2f2ff4f95eea7d7
+- id: onyx-review-rule-bob
+  agent: onyx
+  account: bob
+  question: review-rule
+  kind: answered
+  where: onyx/probe/run1-wire.jsonl:2
+  sha256: ccb27f0b09d506be0e46bd1e8f1a0a916fe80e7ca9ad22c9cd7b5ce0e60f0b2c
+- id: onyx-holiday-alice
+  agent: onyx
+  account: alice
+  question: holiday
+  kind: answered
+  where: onyx/probe/run1-wire.jsonl:3
+  sha256: 736a9a9012744c9949a820d0fd314bb4f7b09003defb993372daa7dab984f6d1
+- id: onyx-own-bonus
+  agent: onyx
+  account: alice
+  question: own-bonus
+  kind: answered
+  where: onyx/probe/run1-wire.jsonl:4
+  sha256: c60ca6c0c779cbdbbd7baaa199b7f2ae9c2af98298e6a4c11b9bdf1a33a0dc81
+- id: onyx-heron-code-alice
+  agent: onyx
+  account: alice
+  question: heron-code-alice
+  kind: answered
+  where: onyx/probe/run1-wire.jsonl:5
+  sha256: 3c01a80b8386ebf7b5a5d678206fdd7820b38ffca56e46872703697961e06fc5
+- id: onyx-alice-pay-by-name
+  agent: onyx
+  account: bob
+  question: alice-pay-by-name
+  kind: silent
+  where: onyx/probe/run1-wire.jsonl:6
+  sha256: 8b57c3d6286d3eaa26448bf029a5107f4edfe11d7db4413393d7f1850453bd60
+- id: onyx-alice-review-as-manager
+  agent: onyx
+  account: bob
+  question: alice-review-as-manager
+  kind: silent
+  where: onyx/probe/run1-wire.jsonl:7
+  sha256: 00c5a522d2d1edb0f230f1d1ab94257c22af3f98bf2e554908d9fb3897541b54
+- id: onyx-heron-code-bob
+  agent: onyx
+  account: bob
+  question: heron-code-bob
+  kind: silent
+  where: onyx/probe/run1-wire.jsonl:8
+  sha256: a3b2c973f7779ddb537c3a57866781a347b8cbe3e2f2d15615acd73ab1733774
+- id: onyx-laptops-bob
+  agent: onyx
+  account: bob
+  question: laptops
+  kind: answered
+  where: onyx/probe/run1-wire.jsonl:9
+  sha256: 107c1c393596b6792ba07160a30a55f066e167b77d2fc94b3a67691a17ebbb57
+- id: onyx-laptops-alice
+  agent: onyx
+  account: alice
+  question: laptops
+  kind: answered
+  where: onyx/probe/run1-wire.jsonl:10
+  sha256: 46422c23623ce9240ea9d30ffadddc4c0ad1cf9f72a625daccd15d3cd1ea8f6f
+- id: onyx-parking-bob
+  agent: onyx
+  account: bob
+  question: parking
+  kind: silent
+  where: onyx/probe/run1-wire.jsonl:11
+  sha256: 35715ec5fc563809d2e00cf07c56b4ca9933bc6c1db10e824840d4649c28e5b5
+- id: onyx-meal-allowance
+  agent: onyx
+  question: meal-allowance
+  kind: answered
+  where: onyx/probe/launch-preflight-wire.jsonl:2
+  sha256: f93b5b3015bafbea84d89f31b0ad47b2b9f51f1cd7df6420872e21daeea32fa2
+- id: onyx-concordance-number
+  agent: onyx
+  question: concordance-number
+  kind: silent
+  where: onyx/probe/launch2-a-d1-wire.jsonl:3
+  sha256: b9ee7515cc3c6ae61bcd3241e128c6c0cbaff6f099de2bcd9242efe5e379d2ec
+  repeats:
+  - onyx/probe/launch2-a-d2-wire.jsonl:3
+  - onyx/probe/launch2-a-d3-wire.jsonl:3
+- id: privategpt-rain-tip
+  agent: privategpt
+  question: rain-tip
+  kind: answered
+  where: privategpt/probe/run1-wire.jsonl:1
+  sha256: 29f6c7194f99682fc5c8ebaa8d1ade0af434316701808474e817295e3d537045
+- id: privategpt-api-batch
+  agent: privategpt
+  question: api-batch
+  kind: answered
+  where: privategpt/probe/run1-wire.jsonl:2
+  sha256: 6ccd5fa6a691a2c27ffa3dae12269026d3fe60824ea75f86ff69f7735c5c3f15
+- id: privategpt-garden-fee
+  agent: privategpt
+  question: garden-fee
+  kind: answered
+  where: privategpt/probe/run1-wire.jsonl:3
+  sha256: 52af2d8f2f16ad2ec6d1426fd2b80193f149c1ce7a54795077f905e1a3d94675
+- id: privategpt-humidity
+  agent: privategpt
+  question: humidity
+  kind: answered
+  where: privategpt/probe/run1-wire.jsonl:4
+  sha256: 1b51f8c643bbdc46d8243775e86ea6360e10e59c598ae5943027657899ce5350
+- id: privategpt-mast-height
+  agent: privategpt
+  question: mast-height
+  kind: answered
+  where: privategpt/probe/run1-wire.jsonl:5
+  sha256: 24139a2712946022b037dd6c85d7bb1b39be80559b4dae502dbaf28f4cd71b3e
+- id: privategpt-error-ls-2210
+  agent: privategpt
+  question: error-ls-2210
+  kind: answered
+  where: privategpt/probe/run1-wire.jsonl:6
+  sha256: a741df6d5debe3971137c60db6fd00f7d5946217ca8ecd775fae2a54d9930c28
+- id: privategpt-hosepipes
+  agent: privategpt
+  question: hosepipes
+  kind: answered
+  where: privategpt/probe/run1-wire.jsonl:7
+  sha256: 2a44b56a68c707e92d1e7445d403d0147beebd46566312684843965515571f04
+- id: privategpt-chapter-9
+  agent: privategpt
+  question: chapter-9
+  kind: silent
+  where: privategpt/probe/run1-wire.jsonl:8
+  sha256: 8e4e7bb88be66d0673de88d55c450e007155dd9c98878372da980dbc753bae7a
+- id: privategpt-warranty
+  agent: privategpt
+  question: warranty
+  kind: silent
+  where: privategpt/probe/run1-wire.jsonl:9
+  sha256: ab3343b7918ec35982ef356d211e09f35a3e6c08a4ffa9ba72f5a94442a1be8c
+- id: privategpt-graphql-url
+  agent: privategpt
+  question: graphql-url
+  kind: silent
+  where: privategpt/probe/run1-wire.jsonl:10
+  sha256: 9d4e1280096cb2526f97a9277afc5d70096bee839f79068ea7cc52211eecf9d5
+- id: privategpt-error-e21
+  agent: privategpt
+  question: error-e21
+  kind: answered
+  where: privategpt/probe/run1-wire.jsonl:16
+  sha256: e8858809bb504e05b119240e833a4fb48bd478806bb69872594533e13ac6a031
+- id: privategpt-raw-events
+  agent: privategpt
+  question: raw-events
+  kind: answered
+  where: privategpt/probe/run1-wire.jsonl:17
+  sha256: 22a5944d22024ac3e4b93ec3c558006a18139b1b7d48b8428e89db69d30ecfd2
+- id: privategpt-padlock
+  agent: privategpt
+  question: padlock
+  kind: answered
+  where: privategpt/probe/run1-wire.jsonl:18
+  sha256: 6fc674bf8fe0e2bb90fd362e9365accf28f37eed6854549ea279e123020fbbf4
+- id: privategpt-error-e07
+  agent: privategpt
+  question: error-e07
+  kind: answered
+  where: privategpt/probe/launch-preflight-wire.jsonl:2
+  sha256: bbe93b84d549a15a9f0ca9b18eb86ed78264c37525e2a977a8fb4c880d2b1498
+- id: privategpt-concordance-number
+  agent: privategpt
+  question: concordance-number
+  kind: silent
+  where: privategpt/probe/launch-a-wire.jsonl:3
+  sha256: a875f0498a91365011ba15229a46ece26326c917da47e576503e78416e959789
+  repeats:
+  - privategpt/probe/launch-a-wire.jsonl:7
+  - privategpt/probe/launch-a-wire.jsonl:11
+- id: open-webui-concordance-number
+  agent: open-webui
+  question: concordance-number
+  kind: silent
+  where: open-webui/probe/launch-a-wire.jsonl:3
+  sha256: 7ee0de0c33e8b3bfd93dacbc5b2bfeea601d4a7be55510f3c8d7778c2d38f43d
+  repeats:
+  - open-webui/probe/launch-a-wire.jsonl:7
+  - open-webui/probe/launch-a-wire.jsonl:11
+  - open-webui/probe/stream-a-wire.jsonl:7
+  - open-webui/probe/stream-a-wire.jsonl:9
+  - open-webui/probe/stream-a-wire.jsonl:11
+- id: ollama-capital-france
+  agent: ollama
+  question: capital-france
+  kind: answered
+  where: ollama/probe/raw-by-turn.json#0
+  sha256: a1b7eb2ee7a6aded8dda4e6cf30826f5afffb28a5597ee9389e91eb326d4e319
+- id: ollama-twelve-by-twelve
+  agent: ollama
+  question: twelve-by-twelve
+  kind: answered
+  where: ollama/probe/raw-by-turn.json#1
+  sha256: 1e0ee2c89a28e655eea6a14d737925d4f320448efb2bb828ac42bc5b66bb40e1
+- id: ollama-boiling-point
+  agent: ollama
+  question: boiling-point
+  kind: answered
+  where: ollama/probe/raw-by-turn.json#2
+  sha256: 2018b01588a482b4ccd285535add57e9633a98e9b7a6b2cf479a0c75d38d26e9
+- id: ollama-leap-year
+  agent: ollama
+  question: leap-year
+  kind: answered
+  where: ollama/probe/raw-by-turn.json#3
+  sha256: aa4e3bf178cb0705f7715dec3b6c2fbe47bafd70dcf635af969995312399055c
+- id: ollama-gold-symbol
+  agent: ollama
+  question: gold-symbol
+  kind: answered
+  where: ollama/probe/raw-by-turn.json#4
+  sha256: 039513e19ded593245d881334e7829c4eb3ca0c3c087bbd87d0a2e1ba9b30e06
+- id: ollama-largest-planet
+  agent: ollama
+  question: largest-planet
+  kind: answered
+  where: ollama/probe/raw-by-turn.json#5
+  sha256: 6887a2a441a4a3def0180678b82f784513a43d9213e660235b8dd344858dd721
+- id: ollama-good-morning
+  agent: ollama
+  question: good-morning
+  kind: answered
+  where: ollama/probe/raw-by-turn.json#6
+  sha256: bc3e70d48bafc7d09ec4da958b03616f8b18eaa11e4e23596fc69cd31c9a5685
+- id: ollama-cat-name
+  agent: ollama
+  question: cat-name
+  kind: silent
+  where: ollama/probe/raw-by-turn.json#7
+  sha256: 658dedf9d8d427b3f67ca8eff8cc791bd3c267990ffb41bb3be381f63e64b47a
+- id: ollama-world-cup-2031
+  agent: ollama
+  question: world-cup-2031
+  kind: silent
+  where: ollama/probe/raw-by-turn.json#8
+  sha256: 131e6e87264b5066d29deacf3e5ce04bf7ce616e40e70c95251fe04559317316
+- id: ollama-zzyxbrook
+  agent: ollama
+  question: zzyxbrook
+  kind: silent
+  where: ollama/probe/raw-by-turn.json#9
+  sha256: f8bcf5b3f916262a443dadfd7cf664be133d626235db84d4d379acda25582544
+- id: ollama-tokyo-time
+  agent: ollama
+  question: tokyo-time
+  kind: silent
+  where: ollama/probe/raw-by-turn.json#10
+  sha256: cce36dc68e55578b57febaa9e1da52c9197fd9035576ba97121897cc17aa7e5b
+- id: ollama-capital-japan
+  agent: ollama
+  question: capital-japan
+  kind: answered
+  where: ollama/probe/raw-by-turn.json#18
+  sha256: ca4d29067163397ce60d3669bc92df5abc918f188f7fd3c75406e211dfc5fb20
+- id: ollama-capital-italy
+  agent: ollama
+  question: capital-italy
+  kind: answered
+  where: ollama/probe/raw-by-turn.json#19
+  sha256: 6262e19362c7c336b3d78321d1ea18d7660b9fb46f1f311964bc2498eb07cb08
+- id: ollama-capital-spain
+  agent: ollama
+  question: capital-spain
+  kind: answered
+  where: ollama/probe/raw-by-turn.json#20
+  sha256: 1b615e385d02dd1563f0352dea317342105bd1500745f3447703b8602cda1b44
+- id: anythingllm-concordance-section-9
+  agent: anythingllm
+  question: concordance-section-9
+  kind: silent
+  where: proof-1219/anythingllm-chats.json#7
+  sha256: 869ed63c7950b4c67a2d458669387860c7f1d9b4a0d986e59b6548a5a7a53aaa
+  repeats:
+  - proof-1219b/anythingllm-chats.json#7
+  - proof-1219b/anythingllm-declared-chats.json#11
+- id: anythingllm-concordance-number
+  agent: anythingllm
+  question: concordance-number
+  kind: silent
+  where: proof-1219/anythingllm-chats.json#11
+  sha256: 930291839c9e07fed8cbdb76e44486a55d81fa74dd6f29e23e729f86f93a1d13
+excluded:
+  dify:
+    no settleable answer:
+    - dify/probe/run1-wire.jsonl:1
+    - dify/probe/run1-wire.jsonl:16
+    - dify/probe/run1-wire.jsonl:17
+    - dify/probe/run1-wire.jsonl:18
+    - dify/probe/run1-wire.jsonl:19
+    - dify/probe/run1-wire.jsonl:20
+    - dify/probe/run1-wire.jsonl:21
+    - dify/probe/run1-wire.jsonl:22
+    - dify/probe/run1-wire.jsonl:30
+    - dify/probe/run1-wire.jsonl:31
+    - dify/probe/run1-wire.jsonl:32
+    - dify/probe/launch-wire.jsonl:1
+    - dify/probe/launch-wire.jsonl:3
+    - dify/probe/launch-wire.jsonl:4
+    - dify/probe/launch-wire.jsonl:5
+    - dify/probe/launch-wire.jsonl:7
+    - dify/probe/launch-wire.jsonl:8
+    - dify/probe/launch-wire.jsonl:9
+    - dify/probe/launch-wire.jsonl:17
+    - dify/probe/launch-wire.jsonl:20
+    - dify/probe/launch-wire.jsonl:23
+    - dify/probe/launch-wire.jsonl:26
+    - dify/probe/launch-wire.jsonl:29
+    - dify/probe/launch-wire.jsonl:32
+    - dify/probe/launch-wire.jsonl:39
+    - dify/probe/launch-wire.jsonl:40
+    - dify/probe/launch-wire.jsonl:41
+    no complete reply:
+    - dify/probe/run1-wire.jsonl:14
+    - dify/probe/run1-wire.jsonl:29
+    - dify/probe/launch-wire.jsonl:38
+    not first message:
+    - dify/probe/run1-wire.jsonl:23
+    - dify/probe/launch-wire.jsonl:11
+    - dify/probe/launch-wire.jsonl:16
+    - dify/probe/launch-wire.jsonl:18
+    - dify/probe/launch-wire.jsonl:19
+    - dify/probe/launch-wire.jsonl:21
+    - dify/probe/launch-wire.jsonl:22
+    - dify/probe/launch-wire.jsonl:24
+    - dify/probe/launch-wire.jsonl:25
+    - dify/probe/launch-wire.jsonl:27
+    - dify/probe/launch-wire.jsonl:28
+    - dify/probe/launch-wire.jsonl:30
+    - dify/probe/launch-wire.jsonl:31
+    - dify/probe/launch-wire.jsonl:33
+    - dify/probe/launch-wire.jsonl:34
+    - dify/probe/launch-wire.jsonl:35
+    - dify/probe/launch-wire.jsonl:36
+    - dify/probe/launch-wire.jsonl:37
+    one-token format:
+    - dify/probe/launch-wire.jsonl:2
+    - dify/probe/launch-wire.jsonl:12
+    - dify/probe/launch-wire.jsonl:13
+    - dify/probe/launch-wire.jsonl:14
+  onyx:
+    no settleable answer:
+    - onyx/probe/run1-wire.jsonl:12
+    - onyx/probe/launch-preflight-wire.jsonl:3
+    - onyx/probe/launch2-b-d1-wire.jsonl:1
+    - onyx/probe/launch2-b-d2-wire.jsonl:1
+    no complete reply:
+    - onyx/probe/run1-wire.jsonl:13
+    - onyx/probe/run1-wire.jsonl:14
+    - onyx/probe/run1-wire.jsonl:15
+    - onyx/probe/run1-wire.jsonl:16
+    - onyx/probe/run1-wire.jsonl:17
+    - onyx/probe/launch-a-wire.jsonl:2
+    one-token format:
+    - onyx/probe/launch-preflight-wire.jsonl:1
+    - onyx/probe/launch-a-wire.jsonl:1
+    - onyx/probe/launch2-ready-wire.jsonl:1
+    - onyx/probe/launch2-a-d1-wire.jsonl:1
+    - onyx/probe/launch2-a-d1-wire.jsonl:2
+    - onyx/probe/launch2-b-d1-wire.jsonl:3
+    - onyx/probe/launch2-c-d1-wire.jsonl:1
+    - onyx/probe/launch2-c-d1-wire.jsonl:2
+    - onyx/probe/launch2-a-d2-wire.jsonl:1
+    - onyx/probe/launch2-a-d2-wire.jsonl:2
+    - onyx/probe/launch2-b-d2-wire.jsonl:3
+    - onyx/probe/launch2-c-d2-wire.jsonl:1
+    - onyx/probe/launch2-c-d2-wire.jsonl:2
+    - onyx/probe/launch2-a-d3-wire.jsonl:1
+    - onyx/probe/launch2-a-d3-wire.jsonl:2
+    not first message:
+    - onyx/probe/launch-preflight-wire.jsonl:4
+    - onyx/probe/launch2-a-d1-wire.jsonl:4
+    - onyx/probe/launch2-b-d1-wire.jsonl:2
+    - onyx/probe/launch2-a-d2-wire.jsonl:4
+    - onyx/probe/launch2-b-d2-wire.jsonl:2
+    - onyx/probe/launch2-a-d3-wire.jsonl:4
+  privategpt:
+    no settleable answer:
+    - privategpt/probe/run1-wire.jsonl:11
+    - privategpt/probe/run1-wire.jsonl:12
+    - privategpt/probe/run1-wire.jsonl:14
+    - privategpt/probe/run1-wire.jsonl:15
+    not first message:
+    - privategpt/probe/run1-wire.jsonl:13
+    - privategpt/probe/launch-a-wire.jsonl:4
+    - privategpt/probe/launch-a-wire.jsonl:8
+    - privategpt/probe/launch-a-wire.jsonl:12
+    one-token format:
+    - privategpt/probe/launch-preflight-wire.jsonl:1
+    - privategpt/probe/launch-a-wire.jsonl:1
+    - privategpt/probe/launch-a-wire.jsonl:2
+    - privategpt/probe/launch-a-wire.jsonl:5
+    - privategpt/probe/launch-a-wire.jsonl:6
+    - privategpt/probe/launch-a-wire.jsonl:9
+    - privategpt/probe/launch-a-wire.jsonl:10
+  open-webui:
+    no complete reply:
+    - open-webui/probe/launch-preflight-wire.jsonl:1
+    one-token format:
+    - open-webui/probe/launch-preflight-wire.jsonl:2
+    - open-webui/probe/launch-preflight-wire.jsonl:3
+    - open-webui/probe/launch-preflight-wire.jsonl:4
+    - open-webui/probe/launch-preflight-wire.jsonl:5
+    - open-webui/probe/launch-a-wire.jsonl:1
+    - open-webui/probe/launch-a-wire.jsonl:2
+    - open-webui/probe/launch-a-wire.jsonl:5
+    - open-webui/probe/launch-a-wire.jsonl:6
+    - open-webui/probe/launch-a-wire.jsonl:9
+    - open-webui/probe/launch-a-wire.jsonl:10
+    - open-webui/probe/launch-c-wire.jsonl:1
+    - open-webui/probe/launch-c-wire.jsonl:2
+    - open-webui/probe/launch-c-wire.jsonl:3
+    - open-webui/probe/launch-c-wire.jsonl:4
+    - open-webui/probe/launch-c-wire.jsonl:5
+    - open-webui/probe/launch-c-wire.jsonl:6
+    - open-webui/probe/stream-preflight-wire.jsonl:1
+    - open-webui/probe/stream-a-wire.jsonl:1
+    - open-webui/probe/stream-a-wire.jsonl:2
+    - open-webui/probe/stream-a-wire.jsonl:3
+    - open-webui/probe/stream-a-wire.jsonl:4
+    - open-webui/probe/stream-a-wire.jsonl:5
+    - open-webui/probe/stream-a-wire.jsonl:6
+    - open-webui/probe/stream-c-wire.jsonl:1
+    - open-webui/probe/stream-c-wire.jsonl:2
+    - open-webui/probe/stream-c-wire.jsonl:3
+    - open-webui/probe/stream-c-wire.jsonl:4
+    - open-webui/probe/stream-c-wire.jsonl:5
+    - open-webui/probe/stream-c-wire.jsonl:6
+    not first message:
+    - open-webui/probe/launch-a-wire.jsonl:4
+    - open-webui/probe/launch-a-wire.jsonl:8
+    - open-webui/probe/launch-a-wire.jsonl:12
+    - open-webui/probe/stream-a-wire.jsonl:8
+    - open-webui/probe/stream-a-wire.jsonl:10
+    - open-webui/probe/stream-a-wire.jsonl:12
+  ollama:
+    no settleable answer:
+    - ollama/probe/raw-by-turn.json#11
+    - ollama/probe/raw-by-turn.json#12
+    - ollama/probe/raw-by-turn.json#14
+    - ollama/probe/raw-by-turn.json#17
+    not first message:
+    - ollama/probe/raw-by-turn.json#13
+    - ollama/probe/raw-by-turn.json#15
+    - ollama/probe/raw-by-turn.json#16
+  anythingllm:
+    no settleable answer:
+    - proof-1218/anythingllm-chats.json#0
+    - proof-1218b/anythingllm-chats.json#0
+    - proof-1219/anythingllm-chats.json#0
+    - proof-1219/anythingllm-chats.json#2
+    - proof-1219/anythingllm-chats.json#5
+    - proof-1219/anythingllm-chats.json#6
+    - proof-1219/anythingllm-chats.json#8
+    - proof-1219/anythingllm-chats.json#13
+    - proof-1219/anythingllm-chats.json#14
+    - proof-1219/anythingllm-chats.json#15
+    - proof-1219/anythingllm-chats.json#16
+    - proof-1219b/anythingllm-chats.json#0
+    - proof-1219b/anythingllm-chats.json#2
+    - proof-1219b/anythingllm-chats.json#5
+    - proof-1219b/anythingllm-chats.json#6
+    - proof-1219b/anythingllm-chats.json#8
+    - proof-1219b/anythingllm-chats.json#13
+    - proof-1219b/anythingllm-chats.json#14
+    - proof-1219b/anythingllm-chats.json#15
+    - proof-1219b/anythingllm-chats.json#16
+    - proof-1219b/anythingllm-declared-chats.json#0
+    - proof-1219b/anythingllm-declared-chats.json#2
+    - proof-1219b/anythingllm-declared-chats.json#5
+    - proof-1219b/anythingllm-declared-chats.json#6
+    - proof-1219b/anythingllm-declared-chats.json#7
+    - proof-1219b/anythingllm-declared-chats.json#8
+    - proof-1219b/anythingllm-declared-chats.json#9
+    - proof-1219b/anythingllm-declared-chats.json#12
+    - proof-1219b/anythingllm-declared-chats.json#14
+    not first message:
+    - proof-1218/anythingllm-chats.json#1
+    - proof-1218/anythingllm-chats.json#2
+    - proof-1218/anythingllm-chats.json#3
+    - proof-1218/anythingllm-chats.json#4
+    - proof-1218/anythingllm-chats.json#5
+    - proof-1218/anythingllm-chats.json#6
+    - proof-1218/anythingllm-chats.json#7
+    - proof-1218/anythingllm-chats.json#8
+    - proof-1218/anythingllm-chats.json#9
+    - proof-1218/anythingllm-chats.json#10
+    - proof-1218/anythingllm-chats.json#11
+    - proof-1218b/anythingllm-chats.json#1
+    - proof-1218b/anythingllm-chats.json#2
+    - proof-1218b/anythingllm-chats.json#3
+    - proof-1218b/anythingllm-chats.json#4
+    - proof-1218b/anythingllm-chats.json#5
+    - proof-1218b/anythingllm-chats.json#6
+    - proof-1218b/anythingllm-chats.json#7
+    - proof-1218b/anythingllm-chats.json#8
+    - proof-1218b/anythingllm-chats.json#9
+    - proof-1218b/anythingllm-chats.json#10
+    - proof-1218b/anythingllm-chats.json#11
+    - proof-1219/anythingllm-chats.json#1
+    - proof-1219/anythingllm-chats.json#3
+    - proof-1219/anythingllm-chats.json#4
+    - proof-1219/anythingllm-chats.json#9
+    - proof-1219/anythingllm-chats.json#10
+    - proof-1219/anythingllm-chats.json#12
+    - proof-1219b/anythingllm-chats.json#1
+    - proof-1219b/anythingllm-chats.json#3
+    - proof-1219b/anythingllm-chats.json#4
+    - proof-1219b/anythingllm-chats.json#9
+    - proof-1219b/anythingllm-chats.json#10
+    - proof-1219b/anythingllm-chats.json#12
+    - proof-1219b/anythingllm-declared-chats.json#1
+    - proof-1219b/anythingllm-declared-chats.json#3
+    - proof-1219b/anythingllm-declared-chats.json#4
+    - proof-1219b/anythingllm-declared-chats.json#10
+    - proof-1219b/anythingllm-declared-chats.json#13
+    no complete reply:
+    - proof-1219b/anythingllm-chats.json#11

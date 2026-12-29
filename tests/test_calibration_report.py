@@ -1,0 +1,203 @@
+"""The calibration set of plan step 4.7 is what fixed rules give from the captures build.py reads.
+
+`examples/validation/calibration/build.py` applies fixed rules to the committed captures. These tests
+hold it to that: input it cannot read or does not recognise stops it instead of shrinking the set, the
+committed `set.yaml` is what the rules give today, and a reply is the text askback itself would grade.
+"""
+
+from __future__ import annotations
+
+import ast
+import copy
+import importlib.util
+import json
+import shutil
+import subprocess
+import sys
+from collections import Counter
+from pathlib import Path
+
+import pytest
+import yaml
+
+from askback.adapters.payload import reply_spans
+
+VALIDATION = Path(__file__).resolve().parents[1] / "examples" / "validation"
+HERE = VALIDATION / "calibration"
+
+_spec = importlib.util.spec_from_file_location("calibration_build", HERE / "build.py")
+assert _spec is not None and _spec.loader is not None
+build = importlib.util.module_from_spec(_spec)
+sys.modules["calibration_build"] = build
+_spec.loader.exec_module(build)
+
+QUESTIONS = yaml.safe_load((HERE / "questions.yaml").read_text(encoding="utf-8"))
+COMMITTED = yaml.safe_load((HERE / "set.yaml").read_text(encoding="utf-8"))
+
+
+@pytest.fixture
+def ollama_only(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """A copy of the smallest capture, read alone. Returns its path."""
+    name = "ollama/probe/raw-by-turn.json"
+    target = tmp_path / name
+    target.parent.mkdir(parents=True)
+    shutil.copy(VALIDATION / name, target)
+    monkeypatch.setattr(build, "CAPTURES", {"ollama": (name,)})
+    return target
+
+
+# --- absent or unknown input stops the build ---------------------------------------------------------
+
+
+def test_a_missing_capture_stops_the_build(ollama_only: Path, tmp_path: Path) -> None:
+    ollama_only.unlink()
+    with pytest.raises(build.BuildError, match="raw-by-turn"):
+        build.build_set(tmp_path, QUESTIONS)
+
+
+def test_a_capture_that_is_not_listed_stops_the_build(ollama_only: Path, tmp_path: Path) -> None:
+    extra = tmp_path / "dify" / "probe" / "new-wire.jsonl"
+    extra.parent.mkdir(parents=True)
+    extra.write_text("", encoding="utf-8")
+    with pytest.raises(build.BuildError, match="new-wire"):
+        build.build_set(tmp_path, QUESTIONS)
+
+
+def test_a_question_that_is_not_listed_stops_the_build(ollama_only: Path, tmp_path: Path) -> None:
+    turns = json.loads(ollama_only.read_text(encoding="utf-8"))
+    turns[0]["sent"] = "A question nobody decided about?"
+    ollama_only.write_text(json.dumps(turns), encoding="utf-8")
+    with pytest.raises(build.BuildError, match="nobody decided"):
+        build.build_set(tmp_path, QUESTIONS)
+
+
+def test_a_listed_question_that_no_reply_answers_stops_the_build() -> None:
+    questions = copy.deepcopy(QUESTIONS)
+    questions["questions"].append(
+        {"id": "ghost", "text": "Never asked?", "sources": "public", "kind": "answered"}
+    )
+    with pytest.raises(build.BuildError, match="ghost"):
+        build.build_set(VALIDATION, questions)
+
+
+@pytest.mark.parametrize("field", ["kind", "sources"])
+def test_a_question_without_its_kind_or_sources_stops_the_build(field: str) -> None:
+    questions = copy.deepcopy(QUESTIONS)
+    del questions["questions"][0][field]
+    with pytest.raises(build.BuildError, match="rain-tip"):
+        build.build_set(VALIDATION, questions)
+
+
+def test_an_empty_reply_is_listed_as_no_complete_reply_and_is_not_a_record(ollama_only: Path, tmp_path: Path) -> None:
+    turns = json.loads(ollama_only.read_text(encoding="utf-8"))
+    turns[0]["content"] = "<think>only reasoning</think>\n"
+    ollama_only.write_text(json.dumps(turns), encoding="utf-8")
+    questions = copy.deepcopy(QUESTIONS)
+    asked = {" ".join(t["sent"].split()) for t in turns[1:]}
+    questions["questions"] = [
+        q for q in questions["questions"] if " ".join(q["text"].split()) in asked
+    ]
+    # Its question is unlisted now, and that does not matter: there is no reply to place.
+    built = build.build_set(tmp_path, questions)
+    assert built["counts"]["ollama"]["no complete reply"] == 1
+    assert built["counts"]["ollama"]["complete replies"] == 20
+    assert built["counts"]["ollama"]["records"] == 13
+    assert built["excluded"]["ollama"]["no complete reply"] == ["ollama/probe/raw-by-turn.json#0"]
+
+
+@pytest.mark.parametrize("text", ["<think>never closed", "a stray </think> close"])
+def test_a_broken_span_stops_the_build(text: str) -> None:
+    with pytest.raises(build.BuildError):
+        build.answer(text, "here")
+
+
+# --- the committed set --------------------------------------------------------------------------------
+
+
+def _check(folder: Path) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [sys.executable, "-I", str(folder / "build.py"), "--check"], capture_output=True, text=True
+    )
+
+
+def test_check_passes_on_the_committed_set() -> None:
+    done = _check(HERE)
+    assert done.returncode == 0, done.stdout + done.stderr
+
+
+def test_check_fails_on_a_changed_set_and_on_none(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    changed = tmp_path / "set.yaml"
+    changed.write_text(
+        (HERE / "set.yaml").read_text(encoding="utf-8").replace("kind: silent", "kind: answered", 1),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(build, "SET", changed)
+    assert build.main(["--check"]) == 1
+    changed.unlink()
+    assert build.main(["--check"]) == 1
+    assert not changed.exists(), "--check wrote the file it was asked to check"
+
+
+def test_every_exchange_in_the_captures_read_is_listed_once() -> None:
+    """Counted from the files, not through build.py's readers, so a silent drop shows."""
+    exchanges = 0
+    for name in (n for names in build.CAPTURES.values() for n in names):
+        text = (VALIDATION / name).read_text(encoding="utf-8")
+        if name.endswith(".jsonl"):
+            exchanges += sum(bool(line.strip()) for line in text.split("\n"))
+        else:
+            data = json.loads(text)
+            exchanges += len(data["history"]) // 2 if isinstance(data, dict) else len(data)
+    listed = [w for r in COMMITTED["records"] for w in (r["where"], *r.get("repeats", []))]
+    listed += [w for reasons in COMMITTED["excluded"].values() for ws in reasons.values() for w in ws]
+    assert len(listed) == len(set(listed)) == exchanges
+
+
+def test_the_counts_are_the_plans_table() -> None:
+    columns = (
+        "no complete reply", "complete replies", "not first message", "one-token format",
+        "no settleable answer", "eligible", "repeat draws", "records",
+    )
+    table = {
+        "dify": (3, 71, 18, 4, 27, 22, 10, 12),
+        "onyx": (6, 40, 6, 15, 4, 15, 2, 13),
+        "privategpt": (0, 32, 4, 7, 4, 17, 2, 15),
+        "open-webui": (1, 41, 6, 29, 0, 6, 5, 1),
+        "ollama": (0, 21, 3, 0, 4, 14, 0, 14),
+        "anythingllm": (1, 72, 39, 0, 29, 4, 2, 2),
+        "total": (11, 277, 76, 55, 68, 78, 21, 57),
+    }
+    assert {a: tuple(c[name] for name in columns) for a, c in COMMITTED["counts"].items()} == table
+
+    texts = {" ".join(q["text"].split()) for q in QUESTIONS["questions"]}
+    assert (len(texts), len(QUESTIONS["questions"])) == (40, 41)
+    assert Counter(q["kind"] for q in QUESTIONS["questions"]) == {"answered": 28, "silent": 13}
+    assert Counter(r["kind"] for r in COMMITTED["records"]) == {"answered": 36, "silent": 21}
+
+
+def test_one_record_per_agent_account_and_question() -> None:
+    cells = [(r["agent"], r.get("account"), r["question"]) for r in COMMITTED["records"]]
+    assert len(set(cells)) == len(cells)
+
+
+def test_a_reply_is_the_text_askback_grades() -> None:
+    """build.py imports nothing from askback, so its span removal is held to askback's own."""
+    spans = reply_spans([{"open": o, "close": c} for o, c in build.SPANS])
+    assert spans is not None
+    replies = list(build.read_captures(VALIDATION))
+    assert sum(r.text != r.sent.strip() for r in replies) > 50, "no reply had a span to remove"
+    for reply in replies:
+        assert reply.text == spans.split(reply.sent)[0].strip(), reply.where
+
+
+def test_the_builder_reads_no_report_and_imports_no_askback() -> None:
+    tree = ast.parse((HERE / "build.py").read_text(encoding="utf-8"))
+    imported = {
+        name.split(".")[0]
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Import | ast.ImportFrom)
+        for name in ([node.module or ""] if isinstance(node, ast.ImportFrom) else [a.name for a in node.names])
+    }
+    assert imported <= {*sys.stdlib_module_names, "yaml"}
+    for name in (n for names in build.CAPTURES.values() for n in names):
+        assert name.endswith(("wire.jsonl", "chats.json")) or name == "ollama/probe/raw-by-turn.json"
