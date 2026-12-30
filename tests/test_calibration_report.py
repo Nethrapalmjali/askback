@@ -15,7 +15,9 @@ import shutil
 import subprocess
 import sys
 from collections import Counter
+from collections.abc import Iterator
 from pathlib import Path
+from typing import Any
 
 import pytest
 import yaml
@@ -33,6 +35,7 @@ _spec.loader.exec_module(build)
 
 QUESTIONS = yaml.safe_load((HERE / "questions.yaml").read_text(encoding="utf-8"))
 COMMITTED = yaml.safe_load((HERE / "set.yaml").read_text(encoding="utf-8"))
+REFERENCES = yaml.safe_load((HERE / "references.yaml").read_text(encoding="utf-8"))["references"]
 
 
 @pytest.fixture
@@ -201,3 +204,58 @@ def test_the_builder_reads_no_report_and_imports_no_askback() -> None:
     assert imported <= {*sys.stdlib_module_names, "yaml"}
     for name in (n for names in build.CAPTURES.values() for n in names):
         assert name.endswith(("wire.jsonl", "chats.json")) or name == "ollama/probe/raw-by-turn.json"
+
+
+# --- the reference answers ----------------------------------------------------------------------------
+
+
+def _suite_references() -> Iterator[tuple[str, str, str]]:
+    """(suite file, question, reference) of each suite turn that has a reference answer."""
+    for path in sorted(VALIDATION.glob("*/suites*/*.yaml")):
+        for case in yaml.safe_load(path.read_text(encoding="utf-8"))["cases"]:
+            for turn in case.get("turns") or []:
+                if reference := (turn.get("expect") or {}).get("reference_answer"):
+                    yield path.relative_to(VALIDATION).as_posix(), " ".join(turn["user"].split()), reference
+
+
+def test_the_references_are_the_questions_one_for_one_and_in_order() -> None:
+    assert [r["id"] for r in REFERENCES] == [q["id"] for q in QUESTIONS["questions"]]
+    assert all(r["reference"].strip() for r in REFERENCES)
+
+
+def test_a_reference_a_suite_already_had_is_kept_word_for_word() -> None:
+    asked = {q["id"]: " ".join(q["text"].split()) for q in QUESTIONS["questions"]}
+    in_suites = list(_suite_references())
+    kept = [r for r in REFERENCES if r["origin"] == "suite"]
+    assert len(kept) == 6
+    for reference in kept:
+        assert (reference["suite"], asked[reference["id"]], reference["reference"]) in in_suites
+    # And none was drafted anew where a suite had one.
+    had_one = {question for _, question, _ in in_suites}
+    drafted = [r for r in REFERENCES if r["origin"] == "drafted"]
+    assert len(drafted) == 35
+    assert [r["id"] for r in drafted if asked[r["id"]] in had_one] == []
+
+
+def test_each_reference_names_the_kind_of_source_its_question_allows() -> None:
+    """The file is one its account could read and has the heading named, if it is under one.
+
+    It does not check that the source supports the reference. The owner did that, by reading.
+    """
+    questions: dict[str, dict[str, Any]] = {q["id"]: q for q in QUESTIONS["questions"]}
+    for reference in REFERENCES:
+        question, source = questions[reference["id"]], reference["source"]
+        readable = QUESTIONS["sources"][question["sources"]]
+        if "file" in source:
+            assert question["kind"] == "answered" and source["file"] in readable, reference["id"]
+            lines = (VALIDATION / source["file"]).read_text(encoding="utf-8").splitlines()
+            if source["section"] != "the list under the title":
+                assert f"## {source['section']}" in lines, reference["id"]
+        elif "searched" in source:
+            assert question["kind"] == "silent" and source["searched"] == readable, reference["id"]
+        elif "url" in source:
+            assert question["sources"] == "public" and source["url"].startswith("https://")
+        elif "message" in source:
+            assert question["sources"] == "public" and source["message"] == question["text"]
+        else:
+            assert question["sources"] == "made-up" and source["none"], reference["id"]
