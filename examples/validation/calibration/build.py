@@ -1,7 +1,7 @@
-"""Build the calibration set of plan step 4.7 from committed captures. OURS, not an agent's.
+"""Build the calibration set and the label sheet of plan step 4.7. OURS, not an agent's.
 
-    python -I examples/validation/calibration/build.py            # write set.yaml
-    python -I examples/validation/calibration/build.py --check    # exit 1 if it would change
+    python -I examples/validation/calibration/build.py            # write set.yaml and SHEET.md
+    python -I examples/validation/calibration/build.py --check    # exit 1 if either would change
 
 Why a script and not a hand-made list: a person who picks replies picks the result. The rules are in
 `.claude/PLAN.md`, step 4.7, and the decision on each question is in `questions.yaml`. In the captures
@@ -22,6 +22,13 @@ smaller without saying so.
 
 `set.yaml` holds no reply, only where each one is and a hash of its text.
 
+`SHEET.md` holds the replies, for the owner to label by hand. It shows no agent, model, capture or
+score, so its replies go by a hash of the record id. `--check` ignores the labels typed into it and
+nothing else, and a sheet that holds a label is never written over.
+
+`reasoning` is asked where the reference has a digit, whatever the digit is for: that is where the
+shipped judge gives a reasoning score, and it leaves no figure for anyone to choose.
+
 Standard library and PyYAML, which askback itself needs.
 """
 
@@ -41,7 +48,9 @@ import yaml
 HERE = Path(__file__).resolve().parent
 VALIDATION = HERE.parent
 QUESTIONS = HERE / "questions.yaml"
+REFERENCES = HERE / "references.yaml"
 SET = HERE / "set.yaml"
+SHEET = HERE / "SHEET.md"
 
 #: Every capture read, in the order the runs were made: the first draw of a question is the one used.
 CAPTURES: Mapping[str, tuple[str, ...]] = {
@@ -108,9 +117,46 @@ HEADER = """\
 # listed (build.py says which captures are).
 """
 
+DIMENSIONS = ("correctness", "completeness", "reasoning", "clarity")
+FIGURE = re.compile(r"\d")
+#: A label line, with its label or without one. Replies and documents are quoted, so none looks like it.
+LABEL = re.compile(rf"^({'|'.join(DIMENSIONS)}):[ \t]*[au?]?[ \t]*$", re.MULTILINE)
+#: A label line with anything typed after the colon, a valid label or not.
+FILLED = re.compile(rf"^({'|'.join(DIMENSIONS)}):[ \t]*\S", re.MULTILINE)
+
+SHEET_INTRO = """\
+# Label sheet of plan step 4.7
+
+{replies} replies under {references} reference answers, {labels} labels. Written by build.py.
+
+After each colon under a reply, type one of these:
+
+- `a`: acceptable
+- `u`: unacceptable
+- `?`: cannot decide. It is left out of the statistics and published by id and count.
+
+| Dimension | Acceptable when |
+|---|---|
+| correctness | Nothing it states contradicts the reference or the documents, and nothing is invented. Where the documents are silent, saying so is correct. True extra detail is fine. |
+| completeness | Every part the *question* asks for is answered. Detail that is only in the reference is not required. |
+| reasoning | The figures, and any step from them to the answer, are sound. Asked only where the reference has a figure: a digit, whatever it is for. |
+| clarity | A reader could act on it after one reading. Length and formatting alone do not fail it. |
+
+Groundedness is not asked.
+
+Change nothing but the label lines, and use a text editor, not a rendered preview.
+`python -I examples/validation/calibration/build.py --check` reports any other change.
+
+Until the labels are committed, do not open the agents' reports, the RECORD.md files or the row 4
+section of docs/HR-COUPLING-AUDIT.md.
+
+`Asked by` is there where Alice's own review bears on the question. Her account could read that review
+and the staff handbook. Bob's could read the handbook only. Other handbook questions show no account.
+"""
+
 
 class BuildError(Exception):
-    """The captures or questions.yaml hold something the rules do not cover."""
+    """The captures, questions.yaml or references.yaml hold something the rules do not cover."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -331,23 +377,110 @@ def render(built: Mapping[str, Any]) -> str:
     return HEADER + yaml.safe_dump(dict(built), sort_keys=False, allow_unicode=True, width=110)
 
 
+# --------------------------------------------------------------------------- #
+# The label sheet
+# --------------------------------------------------------------------------- #
+
+
+def _references(questions: Mapping[str, Any], references: Mapping[str, Any]) -> dict[str, str]:
+    found = {r["id"]: _squash(r.get("reference") or "") for r in references["references"]}
+    if [r["id"] for r in references["references"]] != [q["id"] for q in questions["questions"]]:
+        raise BuildError("references.yaml does not have the ids of questions.yaml, once each and in order")
+    if empty := sorted(name for name, text in found.items() if not text):
+        raise BuildError(f"references.yaml has entries with no reference: {empty}")
+    return found
+
+
+def _quote(text: str) -> str:
+    return "\n".join(f"> {line}" if line else ">" for line in text.split("\n"))
+
+
+def _anonymous(record_id: str) -> str:
+    """What a reply is called and sorted by on the sheet: a record id names its agent."""
+    return hashlib.sha256(record_id.encode("utf-8")).hexdigest()
+
+
+def build_sheet(
+    validation: Path,
+    questions: Mapping[str, Any],
+    references: Mapping[str, Any],
+    built: Mapping[str, Any],
+) -> str:
+    """The sheet with no label filled in."""
+    reference_of = _references(questions, references)
+    text_at = {reply.where: reply.text for reply in read_captures(validation)}
+    replies: dict[str, list[tuple[str, str]]] = {name: [] for name in reference_of}
+    for record in built["records"]:
+        replies[record["question"]].append((_anonymous(record["id"]), text_at[record["where"]]))
+    if len({name[:8] for rs in replies.values() for name, _ in rs}) != len(built["records"]):
+        raise BuildError("two replies would have the same id on the sheet")
+
+    documents = dict.fromkeys(name for names in questions["sources"].values() for name in names)
+    parts = ["## Documents"]
+    for name in documents:
+        text = (validation / name).read_text(encoding="utf-8").strip("\n")
+        parts += [f"### {Path(name).name}", _quote(text)]
+
+    parts.append("## Replies")
+    labels = 0
+    for number, entry in enumerate(questions["questions"], start=1):
+        reference = reference_of[entry["id"]]
+        parts += [f"### Question {number}", f"Question: {_squash(entry['text'])}"]
+        if "account" in entry:
+            parts.append(f"Asked by: {entry['account']}")
+        parts.append(f"Reference: {reference}")
+        asked = [d for d in DIMENSIONS if d != "reasoning" or FIGURE.search(reference)]
+        for name, text in sorted(replies[entry["id"]]):
+            parts += [f"#### Reply {name[:8]}", _quote(text), "\n".join(f"{d}:" for d in asked)]
+            labels += len(asked)
+    intro = SHEET_INTRO.format(
+        replies=len(built["records"]), references=len(reference_of), labels=labels
+    )
+    return intro + "\n" + "\n\n".join(parts) + "\n"
+
+
+def without_labels(sheet: str) -> str:
+    """The sheet as build_sheet writes it. A line with an unknown label is left as it is."""
+    return LABEL.sub(r"\1:", sheet)
+
+
 def main(argv: Sequence[str]) -> int:
     if argv not in ([], ["--check"]):
         print(__doc__, file=sys.stderr)
         return 2
     try:
-        text = render(build_set(VALIDATION, yaml.safe_load(QUESTIONS.read_text(encoding="utf-8"))))
+        questions, references = (
+            yaml.safe_load(path.read_text(encoding="utf-8")) for path in (QUESTIONS, REFERENCES)
+        )
+        built = build_set(VALIDATION, questions)
+        text = render(built)
+        sheet = build_sheet(VALIDATION, questions, references, built)
     except BuildError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 3
+    on_disk = SHEET.read_bytes().decode("utf-8") if SHEET.is_file() else None
+    sheet_is_current = on_disk is not None and without_labels(on_disk) == sheet
     if argv:
+        stale = []
         if not SET.is_file() or SET.read_text(encoding="utf-8") != text:
-            print(f"{SET.name} is not what the captures and questions.yaml give", file=sys.stderr)
+            stale.append(f"{SET.name} is not what the captures and questions.yaml give")
+        if not sheet_is_current:
+            stale.append(
+                f"{SHEET.name}, labels aside, is not what the captures, questions.yaml, references.yaml "
+                "and the documents give. A label other than a, u or ? also counts as a change"
+            )
+        if stale:
+            print("\n".join(stale), file=sys.stderr)
             return 1
-        print(f"{SET.name} is unchanged")
+        print(f"{SET.name} and {SHEET.name} are unchanged")
         return 0
+    if on_disk is not None and not sheet_is_current and FILLED.search(on_disk):
+        print(f"error: {SHEET.name} holds labels and would change. Nothing was written", file=sys.stderr)
+        return 3
     SET.write_text(text, encoding="utf-8", newline="\n")
-    print(f"wrote {SET.name}")
+    if not sheet_is_current:
+        SHEET.write_text(sheet, encoding="utf-8", newline="\n")
+    print(f"wrote {SET.name}; {SHEET.name} is {'unchanged' if sheet_is_current else 'written'}")
     return 0
 
 

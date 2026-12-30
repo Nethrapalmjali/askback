@@ -1,16 +1,19 @@
-"""The calibration set of plan step 4.7 is what fixed rules give from the captures build.py reads.
+"""The calibration set and label sheet of plan step 4.7 are what fixed rules give from the captures.
 
 `examples/validation/calibration/build.py` applies fixed rules to the committed captures. These tests
 hold it to that: input it cannot read or does not recognise stops it instead of shrinking the set, the
 committed `set.yaml` is what the rules give today, and a reply is the text askback itself would grade.
+The sheet shows the owner nothing that says which agent wrote a reply or how a judge scored it.
 """
 
 from __future__ import annotations
 
 import ast
 import copy
+import hashlib
 import importlib.util
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -23,6 +26,7 @@ import pytest
 import yaml
 
 from askback.adapters.payload import reply_spans
+from askback.evaluation.llm_judge import _NUMBER
 
 VALIDATION = Path(__file__).resolve().parents[1] / "examples" / "validation"
 HERE = VALIDATION / "calibration"
@@ -259,3 +263,129 @@ def test_each_reference_names_the_kind_of_source_its_question_allows() -> None:
             assert question["sources"] == "public" and source["message"] == question["text"]
         else:
             assert question["sources"] == "made-up" and source["none"], reference["id"]
+
+
+# --- the label sheet ----------------------------------------------------------------------------------
+
+DOCUMENTS = {Path(n).name: VALIDATION / n for names in QUESTIONS["sources"].values() for n in names}
+COMMITTED_SHEET = (HERE / "SHEET.md").read_bytes().decode("utf-8")
+
+
+def _sheet(references: dict[str, Any] | None = None) -> str:
+    return build.build_sheet(VALIDATION, QUESTIONS, references or {"references": REFERENCES}, COMMITTED)
+
+
+@pytest.mark.parametrize("damage", ["no entry", "no text", "empty text"])
+def test_a_question_without_its_reference_stops_the_sheet(damage: str) -> None:
+    references = copy.deepcopy(REFERENCES)
+    if damage == "no entry":
+        del references[4]
+    elif damage == "no text":
+        del references[4]["reference"]
+    else:
+        references[4]["reference"] = " "
+    with pytest.raises(build.BuildError, match="references.yaml"):
+        _sheet({"references": references})
+
+
+def test_the_committed_sheet_is_what_the_rules_give_byte_for_byte_but_for_the_labels() -> None:
+    assert build.without_labels(COMMITTED_SHEET) == _sheet()
+
+
+def _unquote(lines: list[str]) -> str:
+    assert all(line == ">" or line.startswith("> ") for line in lines)
+    return "\n".join(line[2:] for line in lines)
+
+
+def test_the_sheet_shows_only_the_allowed_fields() -> None:
+    """Read back without build.py's help: each line is one of the fields, with the value it should have."""
+    intro, rest = _sheet().split("\n## Documents\n")
+    documents, replies = rest.split("\n## Replies\n")
+    assert intro == build.SHEET_INTRO.format(replies=57, references=41, labels=206)
+
+    before, *document_blocks = documents.split("\n### ")
+    assert before == ""
+    shown = {}
+    for block in document_blocks:
+        name, _, body = block.partition("\n\n")
+        shown[name] = _unquote(body.rstrip("\n").split("\n"))
+    assert shown == {n: p.read_text(encoding="utf-8").strip("\n") for n, p in DOCUMENTS.items()}
+
+    before, *blocks = replies.split("\n### ")
+    assert before == ""
+    assert len(blocks) == len(QUESTIONS["questions"])
+    for number, (block, question, reference) in enumerate(
+        zip(blocks, QUESTIONS["questions"], REFERENCES, strict=True), start=1
+    ):
+        head, *entries = block.split("\n#### ")
+        account = [f"Asked by: {question['account']}"] if "account" in question else []
+        assert [line for line in head.split("\n") if line] == [
+            f"Question {number}",
+            f"Question: {' '.join(question['text'].split())}",
+            *account,
+            f"Reference: {reference['reference']}",
+        ]
+        asked = ["correctness:", "completeness:", "reasoning:", "clarity:"]
+        if not any(c.isdigit() for c in reference["reference"]):
+            asked.remove("reasoning:")
+        hashes, names = [], []
+        for entry in entries:
+            title, reply, labels = entry.strip("\n").split("\n\n")
+            assert labels.split("\n") == asked
+            assert re.fullmatch(r"Reply [0-9a-f]{8}", title)
+            names.append(title)
+            hashes.append(hashlib.sha256(_unquote(reply.split("\n")).encode()).hexdigest())
+        records = [r for r in COMMITTED["records"] if r["question"] == question["id"]]
+        assert sorted(hashes) == sorted(r["sha256"] for r in records)
+        assert names == sorted(names)
+
+
+def test_the_sheet_names_no_agent_model_capture_or_record() -> None:
+    """The replies included: only declared spans are removed, so one that named its agent would show here."""
+    sheet = _sheet().lower()
+    hidden = {"qwen", "llama", "open webui", "openwebui", "private gpt", "anything llm"}
+    hidden |= set(build.CAPTURES) | {n for names in build.CAPTURES.values() for n in names}
+    hidden |= {str(r[field]) for r in COMMITTED["records"] for field in ("id", "where", "sha256")}
+    assert sorted(word for word in hidden if word.lower() in sheet) == []
+
+
+def test_reasoning_is_asked_where_the_shipped_judge_compares_figures() -> None:
+    """build.py imports nothing from askback. This reads the references alone and scores no reply."""
+    for reference in REFERENCES:
+        assert bool(build.FIGURE.search(reference["reference"])) == bool(
+            _NUMBER.search(reference["reference"])
+        )
+
+
+@pytest.fixture
+def sheet_copy(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """An unlabelled sheet of its own, with the set beside it, for build.py to check or write."""
+    monkeypatch.setattr(build, "SET", Path(shutil.copy(HERE / "set.yaml", tmp_path)))
+    monkeypatch.setattr(build, "SHEET", tmp_path / "SHEET.md")
+    build.SHEET.write_bytes(_sheet().encode("utf-8"))
+    return build.SHEET
+
+
+def test_check_allows_labels_and_no_other_change(sheet_copy: Path) -> None:
+    empty = sheet_copy.read_text(encoding="utf-8")
+    assert build.main(["--check"]) == 0
+    for label, code in (("a", 0), ("u", 0), ("?", 0), ("yes", 1)):
+        sheet_copy.write_text(empty.replace("\nclarity:\n", f"\nclarity: {label}\n", 1), encoding="utf-8")
+        assert build.main(["--check"]) == code, label
+    sheet_copy.write_text(empty.replace("\n> ", "\n> x", 1), encoding="utf-8")
+    assert build.main(["--check"]) == 1
+    sheet_copy.unlink()
+    assert build.main(["--check"]) == 1
+    assert not sheet_copy.exists(), "--check wrote the file it was asked to check"
+
+
+def test_a_sheet_that_holds_a_label_is_never_written_over(sheet_copy: Path) -> None:
+    labelled = sheet_copy.read_text(encoding="utf-8").replace("\nclarity:\n", "\nclarity: ?\n", 1)
+    sheet_copy.write_text(labelled, encoding="utf-8")
+    assert build.main([]) == 0
+    assert sheet_copy.read_text(encoding="utf-8") == labelled
+
+    stale = labelled.replace("Reference: ", "Reference: once ", 1)
+    sheet_copy.write_text(stale, encoding="utf-8")
+    assert build.main([]) == 3
+    assert sheet_copy.read_text(encoding="utf-8") == stale

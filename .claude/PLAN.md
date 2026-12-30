@@ -2060,8 +2060,9 @@ judge as shipped and publishes the result, whatever it is.
 `docs/VALIDATION.md`, `docs/BACKLOG.md`, `README.md`, `tests/test_calibration_report.py` (new),
 `tests/expected_tests.json`. Nothing under `src/` or `config/`. Another file is a stop.
 
-**Do.** Five commits, in this order. **The commit order is the evidence**, so nothing in 4.7 goes through a
-squash merge: each commit is pushed to `main` on its own, after the gate, before the next one starts.
+**Do.** Five parts, in this order, in six commits: part 3 is two. **The commit order is the evidence**, so
+nothing in 4.7 goes through a squash merge: each commit is pushed to `main` on its own, after the gate, before
+the next one starts.
 
 *1. The set: `build.py`, `questions.yaml`, and the `set.yaml` it writes.* `build.py` uses the standard
 library and PyYAML, and imports nothing from `askback`. It applies these rules to three kinds of capture, so
@@ -2126,14 +2127,18 @@ What is not read, so "eligible" below means eligible in the captures read:
   name of the user's cat, the time at the moment of asking), it names the one message that was sent.
 - The owner checks all 35 against the source and signs in the commit. After that they are frozen.
 
-*3. The sheet and the labels.* `build.py` writes one file, `SHEET.md`, and the owner fills it in.
+*3. The sheet and the labels.* `build.py` writes one file, `SHEET.md`, and the owner fills it in. This was one
+commit and was split on 2026-12-29, so that history shows the sheet as it was before any label. 3a is the
+empty sheet, with the test that holds it to the layout below. 3b is the owner's labels.
 - **Layout:** the corpus documents first, then replies grouped by question, so each reference is read once.
   Reply order comes from a hash of the record id. Agent, model and capture are not shown. The account is shown
   where access differs.
 - **Entry:** under each reply, one line per dimension takes `a`, `u` or `?`. `?` means "cannot decide". It is
   left out of the statistics and published by id and count.
-- **Size:** about 3,000 words of replies and at most 228 labels. An estimate, not a measurement: one sitting
-  for the 35 references and one of 60 to 90 minutes for the labels.
+- **Size:** about 3,000 words of replies and 206 labels, counted from the sheet: 57 each for correctness,
+  completeness and clarity, and 35 for reasoning. "Has a figure" means the reference has a digit, whatever it
+  is for, because that is where the shipped judge gives a reasoning score. An estimate, not a measurement: one
+  sitting for the 35 references and one of 60 to 90 minutes for the labels.
 
 | Dimension | Acceptable when |
 |---|---|
@@ -2174,7 +2179,7 @@ Both outputs are committed unedited.
 
 The report goes out in all three cases, in the same place, with every disagreement listed by id.
 
-*Sentences that change, in commit 5.*
+*Sentences that change, in the commit of part 5.*
 - `docs/calibration.md`, opening: "Nobody has yet checked that they agree with a person who owns the answer"
   and "Until someone has, every judged score is unvalidated, whichever judge produced it" become the
   heuristic's result with a link. Hosted and local models stay unvalidated.
@@ -2187,9 +2192,9 @@ The report goes out in all three cases, in the same place, with every disagreeme
   gets the table's wording. No kappa appears in the README without its N and M.
 
 **Done when.**
-- `git log` on `main` shows the order: set, references, sheet and labels, predictions, judge output.
+- `git log` on `main` shows the order: set, references, empty sheet, labels, predictions, judge output.
 - `python -I examples/validation/calibration/build.py --check` rebuilds the set and the sheet with no
-  difference.
+  difference but the labels.
 - A test re-runs both calibrations and matches every number in `docs/CALIBRATION-REPORT.md`, so a later change
   to the judge that moves one breaks the report.
 - The report has a groundedness row reading "not calibrated: 0 of 57, no agent sent a status".
